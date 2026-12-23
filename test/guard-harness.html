@@ -1,0 +1,81 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>guard.js harness</title>
+<!--
+  Runnable check for extension/src/guard.js without a real AI site: a mock chat
+  composer plus the real redact.js, content.js and guard.js, then scripted checks.
+  Open this file in Chrome; the result prints on the page and in the console.
+-->
+<style>body{font:13px system-ui;margin:24px}#composer{border:1px solid #ccc;min-height:40px;padding:6px;margin-bottom:8px}</style>
+<div id="composer" contenteditable="true"></div>
+<button id="send" aria-label="Send prompt">Send</button>
+<pre id="out">running…</pre>
+<script>window.chrome = { runtime: { onMessage: { addListener() {} } } }; // content.js registers one at load</script>
+<script src="../extension/src/redact.js"></script>
+<script src="../extension/src/content.js"></script>
+<script src="../extension/src/guard.js"></script>
+<script>
+(async () => {
+  const composer = document.getElementById('composer');
+  const send = document.getElementById('send');
+  const sent = [];
+  // The mock site: sends on button click or Enter, like a chat UI.
+  send.addEventListener('click', () => sent.push(composer.innerText));
+  composer.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sent.push(composer.innerText); }
+  });
+
+  const dialog = () => [...document.body.children].find((n) => n.shadowRoot)?.shadowRoot;
+  const press = (caption) => [...dialog().querySelectorAll('button')].find((b) => b.textContent === caption).click();
+  const type = (t) => { composer.innerText = t; };
+  const results = [];
+  const check = (name, ok) => results.push(`${ok ? 'PASS' : 'FAIL'}  ${name}`);
+  const PII = 'my pan is ABCDE1234F, mail a@b.com';
+  const SAFE = 'my pan is [REDACTED], mail EMAIL_1';
+
+  try {
+    type('hello there'); send.click();
+    check('clean prompt goes straight out', sent.at(-1) === 'hello there' && !dialog());
+
+    let n = sent.length;
+    type(PII); send.click();
+    check('PII prompt is held', sent.length === n && !!dialog() && self.promptGuardOpen === true);
+    check('dialog names what it found', /PAN/.test(dialog().textContent) && /EMAIL/.test(dialog().textContent));
+    check("agent's scan() can't see the dialog's buttons",
+      !scan().elements.some((e) => /Send anyway|Replace|Cancel/.test(e.label || '')));
+
+    press('Replace with placeholders');
+    check('replace rewrites the composer and sends nothing',
+      composer.innerText === SAFE && sent.length === n && !dialog() && !self.promptGuardOpen);
+    send.click();
+    check('the placeholder version then goes out', sent.at(-1) === SAFE);
+
+    type(PII);
+    composer.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    check('Enter is held too', !!dialog());
+    n = sent.length;
+    press('Send anyway');
+    check('send anyway sends the original, once', sent.length === n + 1 && sent.at(-1) === PII && !dialog());
+
+    type(PII); send.click();
+    dialog().querySelector('[role=dialog]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    check('Escape cancels: nothing sent, text kept', !dialog() && composer.innerText === PII && sent.length === n + 1);
+
+    scan(); // assigns the send button its el_N id, as a real agent step would
+    const id = send.getAttribute('data-agent-id');
+    const held = await execute({ type: 'click', target_id: id });
+    check('agent click on a PII send reports held_by_prompt_guard', held.error === 'held_by_prompt_guard');
+    press('Cancel');
+    type('hello again');
+    const ok = await execute({ type: 'click', target_id: id });
+    check('agent click on a clean send is ok', ok.ok === true && sent.at(-1) === 'hello again');
+  } catch (e) {
+    check(`threw: ${e.message}`, false);
+  }
+
+  const failed = results.filter((r) => r.startsWith('FAIL')).length;
+  const summary = `${results.length - failed}/${results.length} passed`;
+  document.getElementById('out').textContent = `${summary}\n\n${results.join('\n')}`;
+  console.log(`[guard harness] ${summary}\n${results.join('\n')}`);
+})();
+</script>

@@ -1,0 +1,34 @@
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Python environment
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Node.js
+node_modules/
+
+# Downloaded AI models
+extension/models/
+extension/vendor/
+
+# Internal documentation
+/docs/
+/HANDOFF.md
+/diff.txt
+
+# System files
+.DS_Store
+__MACOSX/
+Thumbs.db
+
+# Editor files
+.vscode/
+.idea/
+
+# Logs
+*.log

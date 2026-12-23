@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Inspector — PREFLAG</title>
+  <link rel="stylesheet" href="theme.css" />
+  <style>
+    body {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.6;
+      background: var(--paper);
+      color: var(--ink);
+    }
+    .wrap {
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 28px 28px 80px;
+    }
+
+    /* Header */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--line);
+    }
+    .brand {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .brand-logo {
+      height: 24px;
+      width: auto;
+      max-width: 145px;
+      display: block;
+      object-fit: contain;
+      object-position: left center;
+    }
+    .brand p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    /* Hero */
+    .hero {
+      display: flex;
+      gap: 32px;
+      flex-wrap: wrap;
+      padding: 22px 0 24px;
+      border-bottom: 1px solid var(--line);
+    }
+    .hero-main {
+      flex: 1 1 340px;
+      min-width: 280px;
+    }
+    .hero-status {
+      font-size: 21px;
+      font-weight: 650;
+      letter-spacing: -0.015em;
+      margin-top: 6px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .hero-status .tick {
+      width: 9px;
+      height: 9px;
+      border-radius: 1px;
+      background: var(--faint);
+      flex: none;
+    }
+    .hero-status[data-state="running"] .tick,
+    .hero-status[data-state="protected"] .tick,
+    .hero-status[data-state="done"] .tick {
+      background: var(--accent);
+    }
+    .hero-status[data-state="running"] .tick {
+      animation: breathe 2s ease-in-out infinite;
+    }
+    .hero-status[data-state="running"],
+    .hero-status[data-state="protected"],
+    .hero-status[data-state="done"] {
+      color: var(--accent);
+    }
+    .hero-status[data-state="error"] .tick {
+      background: var(--danger);
+    }
+    .hero-status[data-state="error"] {
+      color: var(--danger);
+    }
+    .hero-sub {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 13.5px;
+      max-width: 54ch;
+      line-height: 1.55;
+    }
+
+    .hero-side {
+      flex: 0 0 300px;
+      display: grid;
+      gap: 14px;
+      align-content: start;
+    }
+    .hero-field .val {
+      font-size: 13.5px;
+      margin-top: 4px;
+    }
+    .hero-field .task-val {
+      font-style: italic;
+      color: var(--ink);
+    }
+    .hero-field .task-val::before,
+    .hero-field .task-val::after {
+      content: '"';
+      color: var(--faint);
+      font-style: normal;
+    }
+
+    /* Navigation Tabs */
+    .nav-tabs {
+      display: flex;
+      gap: 6px;
+      margin: 22px 0 26px;
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 0;
+    }
+    .tab-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      border-bottom: 2px solid transparent;
+      color: var(--muted);
+      padding: 9px 18px;
+      font-size: 13.5px;
+      font-weight: 550;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: color 0.12s;
+    }
+    .tab-btn:hover {
+      color: var(--ink-bright);
+    }
+    .tab-btn.active {
+      color: var(--ink-bright);
+      border-bottom-color: var(--ink-bright);
+    }
+    .tab-btn .count {
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 1px 6px;
+      border-radius: 3px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+    }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* Configuration Panel */
+    .config-box {
+      max-width: 560px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--card);
+      padding: 20px;
+    }
+    .config-grid {
+      display: grid;
+      gap: 12px;
+      margin-top: 14px;
+    }
+    .saved {
+      color: var(--accent);
+      font-size: 11.5px;
+      opacity: 0;
+      transition: opacity 0.2s;
+      margin-left: 10px;
+    }
+    .saved.show { opacity: 1; }
+    .config-box .note {
+      margin: 14px 0 0;
+      font-size: 11px;
+      color: var(--faint);
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+
+<div class="wrap">
+  <!-- Header -->
+  <header class="top-bar">
+    <div class="brand">
+      <img class="brand-logo logo-dark" src="logo-white.png" alt="PREFLAG" />
+      <img class="brand-logo logo-light" src="logo.png" alt="PREFLAG" />
+      <p>Privacy Inspector — on-device redactions and sanitized payloads sent to the server</p>
+    </div>
+    <div class="header-actions">
+      <button class="theme-toggle" id="theme-toggle" title="Toggle theme (Light / Dark)" aria-label="Toggle theme">
+        <svg class="sun-icon" viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="5"></circle>
+          <line x1="12" y1="1" x2="12" y2="3"></line>
+          <line x1="12" y1="21" x2="12" y2="23"></line>
+          <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+          <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+          <line x1="1" y1="12" x2="3" y2="12"></line>
+          <line x1="21" y1="12" x2="23" y2="12"></line>
+          <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+          <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+        </svg>
+        <svg class="moon-icon" viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+        </svg>
+      </button>
+      <div class="status-pill" id="pill" data-state="idle">
+        <span class="tick"></span>
+        <span id="pill-text">Idle</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero Session HUD -->
+  <section class="hero">
+    <div class="hero-main">
+      <div class="eyebrow">Privacy status</div>
+      <div class="hero-status" id="hero-status" data-state="idle">
+        <span class="tick"></span>
+        <span id="hero-status-text">No active session</span>
+      </div>
+      <p class="hero-sub">
+        Sensitive data — emails, IDs, credit cards, faces, and password fields — is detected and redacted locally before any visual screenshot or DOM payload reaches the cloud planner.
+      </p>
+    </div>
+    <div class="hero-side">
+      <div class="hero-field">
+        <div class="eyebrow">Current task</div>
+        <div class="val task-val" id="hero-task">no task running</div>
+      </div>
+      <div class="hero-field">
+        <div class="eyebrow">Progress</div>
+        <div class="val num mono" id="hero-step">—</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Metrics Grid -->
+  <div style="margin: 20px 0;">
+    <div class="metric-strip" id="metrics">
+      <div class="metric">
+        <div class="n num" id="m-redactions">0</div>
+        <div class="k">PII protected</div>
+        <div class="d">Detected and removed before cloud processing</div>
+      </div>
+      <div class="metric">
+        <div class="n num" id="m-fields">0</div>
+        <div class="k">Sensitive fields</div>
+        <div class="d">Password / OTP / CVV-style inputs hidden</div>
+      </div>
+      <div class="metric">
+        <div class="n num" id="m-faces">0</div>
+        <div class="k">Faces protected</div>
+        <div class="d">Detected locally, never uploaded</div>
+      </div>
+      <div class="metric">
+        <div class="n num" id="m-steps">0</div>
+        <div class="k">Steps run</div>
+        <div class="d">Scan → protect → plan → act cycles</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Privacy Pipeline -->
+  <div class="pipeline-card">
+    <div class="section-head">
+      <h2 class="eyebrow">Privacy pipeline</h2>
+    </div>
+    <div class="pipeline" id="pipeline">
+      <div class="pipeline-stage" data-status="pending" id="stage-browser">
+        <span class="pipeline-dot">1</span>
+        <span class="pipeline-label">Browser</span>
+        <span class="pipeline-sub">real page</span>
+      </div>
+      <div class="pipeline-arrow"><svg viewBox="0 0 24 8" preserveAspectRatio="none"><path d="M0 4h22M18 1l4 3-4 3" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></div>
+      <div class="pipeline-stage" data-status="pending" id="stage-detect">
+        <span class="pipeline-dot">2</span>
+        <span class="pipeline-label">Detect</span>
+        <span class="pipeline-sub">PII + faces</span>
+      </div>
+      <div class="pipeline-arrow"><svg viewBox="0 0 24 8" preserveAspectRatio="none"><path d="M0 4h22M18 1l4 3-4 3" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></div>
+      <div class="pipeline-stage" data-status="pending" id="stage-redact">
+        <span class="pipeline-dot">3</span>
+        <span class="pipeline-label">Redact</span>
+        <span class="pipeline-sub">on-device</span>
+      </div>
+      <div class="pipeline-arrow"><svg viewBox="0 0 24 8" preserveAspectRatio="none"><path d="M0 4h22M18 1l4 3-4 3" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></div>
+      <div class="pipeline-stage" data-status="pending" id="stage-sanitize">
+        <span class="pipeline-dot">4</span>
+        <span class="pipeline-label">Sanitize</span>
+        <span class="pipeline-sub">context built</span>
+      </div>
+      
+      <div class="pipeline-boundary">
+        <span class="rule"></span>
+        <span class="tag">Local boundary</span>
+      </div>
+      
+      <div class="pipeline-arrow is-active"><svg viewBox="0 0 24 8" preserveAspectRatio="none"><path d="M0 4h22M18 1l4 3-4 3" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></div>
+      <div class="pipeline-stage" data-status="pending" id="stage-ai">
+        <span class="pipeline-dot">5</span>
+        <span class="pipeline-label">AI planner</span>
+        <span class="pipeline-sub">cloud</span>
+      </div>
+      <div class="pipeline-arrow"><svg viewBox="0 0 24 8" preserveAspectRatio="none"><path d="M0 4h22M18 1l4 3-4 3" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></div>
+      <div class="pipeline-stage" data-status="pending" id="stage-action">
+        <span class="pipeline-dot">6</span>
+        <span class="pipeline-label">Action</span>
+        <span class="pipeline-sub">back in browser</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tabs Navigation -->
+  <div class="nav-tabs">
+    <button class="tab-btn active" data-tab="tab-steps">
+      Step evidence <span class="count" id="count-steps">0</span>
+    </button>
+    <button class="tab-btn" data-tab="tab-timeline">
+      Session activity <span class="count" id="count-events">0</span>
+    </button>
+    <button class="tab-btn" data-tab="tab-config">
+      AI configuration
+    </button>
+  </div>
+
+  <!-- Tab 1: Step Evidence -->
+  <div class="tab-panel active" id="tab-steps">
+    <div id="steps"></div>
+  </div>
+
+  <!-- Tab 2: Session Activity -->
+  <div class="tab-panel" id="tab-timeline">
+    <div style="border:1px solid var(--line); border-radius:var(--radius); background:var(--card); padding:16px 20px;">
+      <div class="timeline" id="timeline"></div>
+    </div>
+  </div>
+
+  <!-- Tab 3: Configuration -->
+  <div class="tab-panel" id="tab-config">
+    <div class="config-box">
+      <div class="section-head">
+        <h2>AI planner configuration</h2>
+      </div>
+      <div class="config-grid">
+        <div>
+          <label for="themeSelect">Appearance theme</label>
+          <select id="themeSelect">
+            <option value="dark">Dark mode</option>
+            <option value="light">Light mode</option>
+          </select>
+        </div>
+        <div>
+          <label for="model">Model</label>
+          <input id="model" placeholder="gemini-2.5-flash" autocomplete="off" />
+        </div>
+        <div style="grid-column: 1 / -1;">
+          <label for="apiKey">Custom API key <span class="hint">optional</span></label>
+          <input id="apiKey" type="password" placeholder="leave blank to use the server's key" autocomplete="off" />
+        </div>
+        <div style="display:flex;align-items:center;margin-top:4px;">
+          <button id="save" class="btn btn-primary">Save configuration</button>
+          <span class="saved" id="saved">✓ Saved</span>
+        </div>
+      </div>
+      <p class="note">
+        Stored locally in this browser and sent only to the server URL you set in the popup. Blank fields fall back to the server's own configuration.
+      </p>
+    </div>
+  </div>
+</div>
+
+<!-- Lightbox Modal -->
+<div class="lightbox" id="lightbox" hidden>
+  <img id="lightbox-img" alt="redacted screenshot enlarged" />
+</div>
+
+<script src="inspector.js"></script>
+</body>
+</html>

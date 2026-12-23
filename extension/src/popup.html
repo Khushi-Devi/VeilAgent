@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>PREFLAG — Privacy Firewall for Browser Agents</title>
+  <link rel="stylesheet" href="theme.css" />
+  <style>
+    body {
+      width: 380px;
+      margin: 0;
+      font-size: 12.5px;
+      line-height: 1.5;
+      background: var(--paper);
+      color: var(--ink);
+    }
+
+    header {
+      padding: 13px 16px 12px;
+      border-bottom: 1px solid var(--line);
+      background: var(--surface);
+    }
+    .brand-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+    .brand-logo {
+      height: 18px;
+      width: auto;
+      max-width: 115px;
+      display: block;
+      object-fit: contain;
+      object-position: left center;
+    }
+    .brand .tagline {
+      margin: 0;
+      color: var(--muted);
+      font-size: 10px;
+      letter-spacing: 0.01em;
+    }
+
+    main {
+      padding: 14px 16px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .field { margin: 0; }
+    textarea {
+      resize: vertical;
+      min-height: 48px;
+      font-size: 12.5px;
+    }
+    textarea#secrets {
+      font-family: var(--mono);
+      font-size: 11px;
+    }
+
+    .privacy-block {
+      padding: 11px 13px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--surface);
+    }
+    .privacy-list {
+      list-style: none;
+      margin: 8px 0 0;
+      padding: 0;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px 8px;
+    }
+    .privacy-list li {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--ink);
+    }
+    .privacy-list li::before {
+      content: '✓';
+      flex: none;
+      width: 13px;
+      height: 13px;
+      border-radius: 2px;
+      background: var(--accent-tint);
+      color: var(--accent);
+      font-size: 9px;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+    }
+
+    .protected-line {
+      margin: 9px 0 0;
+      padding-top: 8px;
+      border-top: 1px solid var(--line);
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .protected-line .n {
+      color: var(--accent);
+      font-weight: 600;
+      font-family: var(--mono);
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+    }
+    #start { flex: 1; }
+    #stop { padding-inline: 16px; }
+
+    .phases {
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--surface);
+      display: grid;
+      gap: 7px;
+    }
+    .phase-row {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 11.5px;
+      color: var(--faint);
+      transition: color 0.15s ease;
+    }
+    .phase-dot {
+      flex: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 3px;
+      border: 1.5px solid var(--line);
+      display: grid;
+      place-items: center;
+      background: var(--field);
+      transition: all 0.15s ease;
+      position: relative;
+    }
+    .phase-row[data-status="active"] {
+      color: var(--ink-bright);
+      font-weight: 600;
+    }
+    .phase-row[data-status="active"] .phase-dot {
+      border-color: var(--accent);
+      background: var(--accent-tint);
+    }
+    .phase-row[data-status="active"] .phase-dot::after {
+      content: '';
+      width: 4px;
+      height: 4px;
+      border-radius: 1px;
+      background: var(--accent);
+      animation: breathe 1.2s ease-in-out infinite;
+    }
+    .phase-row[data-status="done"] {
+      color: var(--ink);
+    }
+    .phase-row[data-status="done"] .phase-dot {
+      border-color: var(--accent);
+      background: var(--accent);
+    }
+    .phase-row[data-status="done"] .phase-dot::after {
+      content: '✓';
+      font-size: 9.5px;
+      font-weight: 900;
+      color: #ffffff;
+      line-height: 1;
+      display: block;
+    }
+
+    .run-meta {
+      font-size: 10.5px;
+      color: var(--faint);
+      font-variant-numeric: tabular-nums;
+      font-family: var(--mono);
+    }
+    .run-meta:empty { display: none; }
+
+    #log {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      line-height: 1.55;
+      color: var(--muted);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      padding: 8px 10px;
+      max-height: 130px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    #log:empty { display: none; }
+    #log .l { display: block; }
+    #log .l + .l { margin-top: 2px; }
+    #log .l-err { color: var(--danger); font-weight: 600; }
+    #log .l-done { color: var(--accent); font-weight: 600; }
+
+    details.advanced {
+      border-top: 1px solid var(--line);
+      padding-top: 10px;
+    }
+    details.advanced > summary {
+      cursor: pointer;
+      font-size: 9.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      user-select: none;
+    }
+    details.advanced > summary::-webkit-details-marker { display: none; }
+    details.advanced > summary::before {
+      content: '▸';
+      font-size: 9px;
+      color: var(--faint);
+      transition: transform 0.12s;
+    }
+    details.advanced[open] > summary::before { transform: rotate(90deg); }
+    details.advanced .field { margin-top: 10px; }
+
+    #inspect { margin-top: 2px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand-row">
+    <div class="brand">
+      <img class="brand-logo logo-dark" src="logo-white.png" alt="PREFLAG" />
+      <img class="brand-logo logo-light" src="logo.png" alt="PREFLAG" />
+      <p class="tagline">Privacy Firewall for Browser Agents</p>
+    </div>
+    <div class="header-actions">
+      <button class="theme-toggle" id="theme-toggle" title="Toggle theme (Light / Dark)" aria-label="Toggle theme">
+        <svg class="sun-icon" viewBox="0 0 24 24" width="13" height="13" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="5"></circle>
+          <line x1="12" y1="1" x2="12" y2="3"></line>
+          <line x1="12" y1="21" x2="12" y2="23"></line>
+          <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+          <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+          <line x1="1" y1="12" x2="3" y2="12"></line>
+          <line x1="21" y1="12" x2="23" y2="12"></line>
+          <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+          <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+        </svg>
+        <svg class="moon-icon" viewBox="0 0 24 24" width="13" height="13" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+        </svg>
+      </button>
+      <div class="status-pill" id="status" data-state="idle">
+        <span class="tick"></span>
+        <span id="status-text">Idle</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="field">
+    <label for="task">What should I do?</label>
+    <textarea id="task" rows="2" placeholder="e.g. Fill the registration form using my details"></textarea>
+  </div>
+
+  <div class="privacy-block">
+    <div class="eyebrow">Local protection, always on</div>
+    <ul class="privacy-list">
+      <li>Local PII detection</li>
+      <li>Screenshot redaction</li>
+      <li>Face protection</li>
+      <li>Sanitized AI context</li>
+    </ul>
+    <p class="protected-line" id="protected-line">Start a run to see protection in action.</p>
+  </div>
+
+  <div class="btn-row">
+    <button id="start" class="btn btn-primary">Start agent</button>
+    <button id="stop" class="btn btn-ghost">Stop</button>
+  </div>
+
+  <div class="phases" id="phases" hidden>
+    <div class="phase-row" data-phase="scan" data-status="pending"><span class="phase-dot"></span><span>Scanning page</span></div>
+    <div class="phase-row" data-phase="protect" data-status="pending"><span class="phase-dot"></span><span>Protecting data</span></div>
+    <div class="phase-row" data-phase="ai" data-status="pending"><span class="phase-dot"></span><span>Asking AI</span></div>
+    <div class="phase-row" data-phase="exec" data-status="pending"><span class="phase-dot"></span><span>Executing action</span></div>
+  </div>
+
+  <div class="run-meta" id="status-meta"></div>
+
+  <div id="log"></div>
+
+  <details class="advanced">
+    <summary>Advanced configuration</summary>
+    <div class="field">
+      <label for="server">Server URL</label>
+      <input id="server" placeholder="http://localhost:8000" />
+    </div>
+    <div class="field">
+      <label for="context">Standing instructions <span class="hint">optional, sent every step</span></label>
+      <textarea id="context" rows="2" placeholder="e.g. always use the Compose button, never keyboard shortcuts"></textarea>
+    </div>
+    <div class="field">
+      <label for="secrets">Sensitive values <span class="hint">key = value per line, stays in the browser</span></label>
+      <textarea id="secrets" rows="3" placeholder="email = me@example.com&#10;password = hunter2"></textarea>
+    </div>
+  </details>
+
+  <button id="inspect" class="btn btn-ghost btn-block">Open inspector →</button>
+</main>
+
+<script src="popup.js"></script>
+</body>
+</html>
