@@ -1,7 +1,3 @@
-<p align="center">
-  <img src="extension/src/logo.png" alt="VeilAgent logo (currently branded PreFlag)" width="280" />
-</p>
-
 # VeilAgent
 
 **Privacy-preserving AI browser automation with local PII protection**
